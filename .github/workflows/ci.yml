@@ -21,7 +21,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: sbt
+      # Not setup-java's `cache: sbt`: it skips sbt 2's boot directory (~/.cache/sbt/boot: the sbta launcher, sbtn and
+      # sbt itself) and has no restore-keys, so every build file change started from nothing and sbt's boot depended
+      # on Maven Central and GitHub releases answering within sbtn's 300 s server start timeout.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/sbt/boot
+            ~/.cache/coursier
+            ~/.ivy2/cache
+            ~/.sbt
+          key: sbt-jvm-${{ runner.os }}-${{ hashFiles('sbta', '**/*.sbt', 'project/build.properties', 'project/**.scala') }}
+          restore-keys: sbt-jvm-${{ runner.os }}-
       - run: ./sbta -Dnative=false "Test / compile; testFull"
 
   native:
@@ -32,7 +43,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: sbt
+      # The same cache as the jvm job's (see there), keyed per job as the two resolve different dependencies.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/sbt/boot
+            ~/.cache/coursier
+            ~/.ivy2/cache
+            ~/.sbt
+          key: sbt-native-${{ runner.os }}-${{ hashFiles('sbta', '**/*.sbt', 'project/build.properties', 'project/**.scala') }}
+          restore-keys: sbt-native-${{ runner.os }}-
       # The native libraries buildpack-scala-native installs on Heroku (liburing-dev makes kyo-net's io_uring shim real,
       # and project/NativeLinking.scala then links liburing.a).
       - name: Native toolchain

@@ -69,6 +69,21 @@ class JsonTest extends Test[Any]:
             assert(formatted("3.14") == "3.14")
         }
 
+        "renders non-JSON values as Kyo's JSON writer does" in {
+            val tree = Structure.Value.Sequence(Chunk(
+                Structure.Value.Bytes(Span.from(Array[Byte](1, 2, 3))),
+                Structure.Value.Instant(java.time.Instant.parse("2024-01-02T03:04:05Z")),
+                Structure.Value.Duration(java.time.Duration.ofSeconds(90))
+            ))
+            val expected =
+                """[
+                  |  "AQID",
+                  |  "2024-01-02T03:04:05Z",
+                  |  "PT1M30S"
+                  |]""".stripMargin
+            assert(JsonFormatter.render(tree) == expected)
+        }
+
         "is idempotent: formatting formatted output changes nothing" in {
             val once = formatted("""{"name":"Ada","tags":["x","y"],"n":42,"ok":true,"nil":null}""")
             assert(formatted(once) == once)

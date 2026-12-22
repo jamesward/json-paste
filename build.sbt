@@ -26,9 +26,11 @@ Test / testFrameworks += new TestFramework(
   if (NativeLinking.nativeEnabled) "kyo.test.runner.NativeFramework" else "kyo.test.runner.SbtFramework"
 )
 
-// Compiler flags required by Kyo: they turn silent effect discards and
-// untyped equality into compile errors.
+// Compiler defaults (zen-of-projects): warnings, including non-exhaustive matches, fail the build.
+// The flags Kyo requires add to them, turning silent effect discards and untyped equality into compile errors.
 scalacOptions ++= Seq(
+  "-deprecation",
+  "-Werror",
   "-Wvalue-discard",
   "-Wnonunit-statement",
   "-Wconf:msg=(unused.*value|discarded.*value|pure.*statement):error",

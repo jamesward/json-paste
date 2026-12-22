@@ -78,12 +78,17 @@ object JsonFormatter:
                 case Structure.Value.Sequence(xs)   => arr(xs.toList, depth)
                 case Structure.Value.Record(fields) =>
                     obj(fields.toList.map((k, v) => quote(k) -> v), depth)
-                // The following two cannot arise from decoding raw JSON (objects
-                // become Record, arrays become Sequence); handled for totality.
+                // The following cannot arise from decoding raw JSON (objects
+                // become Record, arrays become Sequence, strings stay Str); handled
+                // for totality, written as Kyo's JsonWriter writes them.
                 case Structure.Value.MapEntries(entries) =>
                     obj(entries.toList.map((k, v) => keyText(k) -> v), depth)
                 case Structure.Value.VariantCase(name, payload) =>
                     obj(List(quote(name) -> payload), depth)
+                case Structure.Value.Bytes(bytes) =>
+                    quote(java.util.Base64.getEncoder.encodeToString(bytes.toArray))
+                case Structure.Value.Instant(instant)   => quote(instant.toString)
+                case Structure.Value.Duration(duration) => quote(duration.toString)
 
         go(value, 0)
     end render

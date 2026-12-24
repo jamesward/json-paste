@@ -31,14 +31,23 @@ object JsonFormatter:
 
     /** Parse and pretty-print pasted text. Total: a `String => FormatResult`. */
     def format(raw: String): FormatResult =
-        Result.catching[Throwable](Json.decode[Structure.Value](raw)).foldError(
-            decoded =>
-                decoded.foldError(
-                    value => FormatResult.Formatted(render(value)),
-                    error => FormatResult.Invalid(describe(error.failureOrPanic))
-                ),
-            error => FormatResult.Invalid(describe(error.failureOrPanic))
-        )
+        if raw.length > MaxInputChars then
+            FormatResult.Invalid(s"Input is too large: ${raw.length} characters (limit $MaxInputChars).")
+        else
+            Result.catching[Throwable](Json.decode[Structure.Value](raw)).foldError(
+                decoded =>
+                    decoded.foldError(
+                        value =>
+                            // Rendering recurses over the tree: pathological nesting must be an error, not a crash.
+                            try FormatResult.Formatted(render(value))
+                            catch case _: StackOverflowError => FormatResult.Invalid("Input is nested too deeply."),
+                        error => FormatResult.Invalid(describe(error.failureOrPanic))
+                    ),
+                error => FormatResult.Invalid(describe(error.failureOrPanic))
+            )
+
+    /** Largest input `format` accepts: the input arrives from anonymous clients, and the dyno's memory is fixed. */
+    val MaxInputChars: Int = 500_000
 
     private def describe(t: Throwable): String =
         Option(t.getMessage).getOrElse(t.toString)

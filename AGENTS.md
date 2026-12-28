@@ -38,3 +38,10 @@ JSON Paste: a Kyo server-push web app (`jsonpaste.WebApp`) that pretty-prints pa
   `project/NativeLinking.scala` (shared with `jamesward/aws-emul-mcp`) defines the same two tasks for sbt 2. Switch to the
   plugin once it is published for sbt 2.
 - **`.jvmopts` sets `-Xmx3g`:** Scala Native's linker can run out of the default 1 GB heap.
+
+## Hostile input
+
+Anyone can paste anything into the page. Keep these limits:
+
+- `JsonFormatter.format` refuses input over `MaxInputChars` (500,000) before parsing, and turns a `StackOverflowError` from deeply nested JSON into an error message.
+- Still open: no per-client rate limit or connection cap on the WebSocket (Kyo has no guard like zio-http-guard), and the textarea itself has no `maxlength`.

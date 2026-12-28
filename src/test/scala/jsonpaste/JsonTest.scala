@@ -102,4 +102,18 @@ class JsonTest extends Test[Any]:
         }
     }
 
+    "hostile input" - {
+        "rejects input over the size limit without parsing it" in {
+            JsonFormatter.format("[" + "1," * JsonFormatter.MaxInputChars + "1]") match
+                case FormatResult.Invalid(message)  => assert(message.contains("too large"))
+                case FormatResult.Formatted(_)      => fail("expected the oversized input to be rejected")
+        }
+        "turns pathologically deep nesting into an error, not a crash" in {
+            val depth = 100_000
+            JsonFormatter.format("[" * depth + "]" * depth) match
+                case FormatResult.Invalid(message)  => assert(message.nonEmpty)
+                case FormatResult.Formatted(pretty) => assert(pretty.nonEmpty)
+        }
+    }
+
 end JsonTest
